@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Carrito | Michiland{% endblock %}
+
+{% block content %}
+
+<section class="container py-4">
+<h1 class="mb-4">Carrito de compras</h1>
+
+{% if items %}
+    {% if stock_insuficiente %}
+        <div class="alert alert-warning">
+            Hay productos con cantidad superior al stock disponible. Ajusta las unidades antes de confirmar la compra.
+        </div>
+    {% endif %}
+
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle bg-white">
+            <thead class="table-dark">
+                <tr>
+                    <th>Producto</th>
+                    <th>Precio</th>
+                    <th>Cantidad</th>
+                    <th>Subtotal</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td>{{ item.producto.nombre }}</td>
+                        <td>${{ item.precio }}</td>
+                        <td>
+                            <form method="post" action="{% url 'actualizar_carrito' item.producto.id %}" class="d-flex cart-quantity-form">
+                                {% csrf_token %}
+                                <input type="number" name="cantidad" value="{{ item.cantidad }}" min="1" max="{{ item.producto.stock }}" class="form-control me-2 cart-quantity-input {% if item.supera_stock %}is-invalid{% endif %}" style="width: 100px;">
+                                <button class="btn btn-sm btn-outline-primary visually-hidden">Actualizar</button>
+                            </form>
+                            {% if item.supera_stock %}
+                                <div class="text-danger small mt-1">Stock disponible: {{ item.producto.stock }}</div>
+                            {% endif %}
+                        </td>
+                        <td>${{ item.subtotal }}</td>
+                        <td>
+                            <form method="post" action="{% url 'eliminar_carrito' item.producto.id %}">
+                                {% csrf_token %}
+                                <button class="btn btn-sm btn-danger">Eliminar</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card ms-auto" style="max-width: 350px;">
+        <div class="card-body">
+            <h4>Total: ${{ total }}</h4>
+            <form method="post" action="{% url 'confirmar_compra' %}">
+                {% csrf_token %}
+                <button id="confirmar-compra-btn" class="btn btn-success w-100" {% if stock_insuficiente %}disabled{% endif %}>Confirmar compra</button>
+            </form>
+        </div>
+    </div>
+{% else %}
+    <div class="alert alert-info">
+        Tu carrito está vacío.
+    </div>
+    <a href="{% url 'catalogo' %}" class="btn btn-primary">Ir al catálogo</a>
+{% endif %}
+</section>
+
+{% endblock %}
